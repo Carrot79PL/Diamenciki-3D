@@ -1,0 +1,328 @@
+{
+ "classic": {
+  "easy": [
+   {
+    "name": "Tomek",
+    "score": 153440,
+    "level": 25,
+    "diff": "easy",
+    "date": "2026-10-30"
+   }
+  ],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 19180,
+    "level": 5,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Beata",
+    "score": 17700,
+    "level": 7,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "Tomek",
+    "score": 11750,
+    "level": 4,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 11630,
+    "level": 6,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "Tomek",
+    "score": 10910,
+    "level": 4,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 8260,
+    "level": 3,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Beata",
+    "score": 6140,
+    "level": 4,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "—",
+    "score": 5610,
+    "level": 1,
+    "diff": "normal",
+    "date": ""
+   }
+  ],
+  "hard": [
+   {
+    "name": "Tomek",
+    "score": 14955,
+    "level": 6,
+    "diff": "hard",
+    "date": "2026-10-30"
+   }
+  ]
+ },
+ "timed": {
+  "easy": [],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 244120,
+    "level": 29,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 148635,
+    "level": 22,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Beata",
+    "score": 145150,
+    "level": 22,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 133440,
+    "level": 21,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 116585,
+    "level": 20,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 101800,
+    "level": 18,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 100800,
+    "level": 18,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 89730,
+    "level": 17,
+    "diff": "normal",
+    "date": "2026-10-31"
+   }
+  ],
+  "hard": []
+ },
+ "butterfly": {
+  "easy": [],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 16590,
+    "level": 7,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 3570,
+    "level": 3,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Beata",
+    "score": 3510,
+    "level": 3,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 3160,
+    "level": 3,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "Tomek",
+    "score": 2250,
+    "level": 2,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "Tomek",
+    "score": 1470,
+    "level": 2,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 1080,
+    "level": 2,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 710,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-30"
+   }
+  ],
+  "hard": []
+ },
+ "ice": {
+  "easy": [],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 9326,
+    "level": 5,
+    "diff": "normal",
+    "date": "2026-10-30"
+   },
+   {
+    "name": "Beata",
+    "score": 9068,
+    "level": 5,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 7176,
+    "level": 4,
+    "diff": "normal",
+    "date": "2026-10-31"
+   }
+  ],
+  "hard": []
+ },
+ "tower": {
+  "easy": [],
+  "normal": [],
+  "hard": []
+ },
+ "mine": {
+  "easy": [],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 33940,
+    "level": 2,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 24095,
+    "level": 4,
+    "diff": "normal",
+    "date": "2026-10-31"
+   }
+  ],
+  "hard": []
+ },
+ "blitz": {
+  "easy": [],
+  "normal": [
+   {
+    "name": "Tomek",
+    "score": 46790,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   }
+  ],
+  "hard": []
+ },
+ "nomiss": {
+  "easy": [],
+  "normal": [],
+  "hard": []
+ },
+ "daily": {
+  "2026-10-31": [
+   {
+    "name": "Tomek",
+    "score": 4900,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 4600,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 4560,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 3780,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 2790,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 2250,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   },
+   {
+    "name": "Tomek",
+    "score": 2130,
+    "level": 1,
+    "diff": "normal",
+    "date": "2026-10-31"
+   }
+  ],
+  "2026-W44": []
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "difficulty": "normal",
+ "music": 7,
+ "sfx": 8,
+ "voice": true,
+ "fullscreen": true,
+ "effects": "max",
+ "shake": true,
+ "camera": true,
+ "tilt": 5,
+ "name": "Tomek",
+ "lang": "pl",
+ "voice_lang": "en",
+ "colorblind": false,
+ "flash": true,
+ "keys": {},
+ "players": [
+  "Tomek",
+  "Beata"
+ ],
+ "removed": []
+}
