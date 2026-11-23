@@ -67,8 +67,8 @@ except ImportError:
 # ---------------------------------------------------------------- stale ----
 AUTHOR = "Tomasz Marchewka"
 STUDIO = "Orange Carrot Studio"
-VERSION = "1.2"
-VERSION_DATE = (2026, 11, 4)
+VERSION = "1.3"
+VERSION_DATE = (2026, 11, 23)
 N = 8                       # plansza N x N (mutacja: 10 x 10)
 HN, HC = N / 2, N / 2 - 0.5  # pol planszy i srodek pierwszego pola od srodka planszy
 KINDS, PRISM = dg.KINDS, dg.PRISM
@@ -760,7 +760,7 @@ class Game:
         self.gem_tex = {k: Texture.from_surface(self.r, s) for k, s in gems.items()}
         self.hero_tex = Texture.from_surface(self.r, hero)
         self.boss_tex(0)                                 # krysztaly bossow - wczytane od razu, bez przycinki w grze
-        self.studio_hold()
+        self.blueroot_intro()
         self.clock = pygame.time.Clock()
         self.scores = load_scores()
         self.progress = load_progress()
@@ -1591,6 +1591,292 @@ class Game:
                 bx = cx - w * 0.6 + w * 1.2 * k
                 self.seg(self.t_beam, bx - 60 * u, wy + h + 30 * u, bx + 60 * u, cy - tx['h'] * 0.5, 70 * u,
                          (255, 240, 225), 55 * math.sin(math.pi * k) * fade)
+
+    # --- czolowka BLUEROOT w stylu Bilarda: trzy diamenty spadaja, zderzaja sie i zamieniaja w znak studia ---
+    def bi_mark(self, blue, mh):
+        """Znak BLUEROOT (pasy + liscie) jako powierzchnia o wysokosci mh px (rysowana w 2x i zmniejszana)."""
+        pal = [(90, 174, 255), (58, 141, 245), (31, 102, 219)] if blue else [(255, 148, 51), (255, 122, 34), (240, 90, 20)]
+        k = mh / 286.0 * 2
+        W, H = int(130 * k), int(286 * k)
+        big = pygame.Surface((W, H), pygame.SRCALPHA)
+        X, Y = lambda x: 65 * k + x * k, lambda y: (y + 74) * k
+        for d, y0, h in ((-28, -60, 50), (0, -72, 62), (28, -60, 50)):
+            pts, a = [], math.radians(d)
+            ca, sa = math.cos(a), math.sin(a)
+            arcs = [(0, y0 + 6, math.pi, 2 * math.pi), (0, y0 + h - 6, 0, math.pi)]
+            for cx_, cy_, a0, a1 in arcs:
+                for i in range(13):
+                    t = a0 + (a1 - a0) * i / 12
+                    px_, py_ = cx_ + 6 * math.cos(t), cy_ + 6 * math.sin(t)
+                    pts.append((X(px_ * ca - py_ * sa), Y(px_ * sa + py_ * ca)))
+            pygame.draw.polygon(big, (52, 194, 107), pts)
+        bands = (((-60, 0), (60, 0), (42.29, 62), (-42.29, 62)), ((-39.71, 71), (39.71, 71), (24, 126), (-24, 126)),
+                 ((-21.43, 135), (21.43, 135), (0, 210)))
+        for i, b in enumerate(bands):
+            pygame.draw.polygon(big, pal[i], [(X(x), Y(y)) for x, y in b])
+        return pygame.transform.smoothscale(big, (W // 2, H // 2))
+
+    def bi_tex(self, surf):
+        t = Texture.from_surface(self.r, surf)
+        t.blend_mode = pygame.BLENDMODE_BLEND
+        return t
+
+    def add_wide(self, tex, cx, cy, w, h, color, alpha):
+        if alpha <= 0:
+            return
+        tex.color = color
+        tex.alpha = min(255, int(alpha))
+        tex.draw(dstrect=(int(cx - w / 2), int(cy - h / 2), int(w), int(h)))
+
+    def blueroot_intro(self, total=12.05):
+        r = self.r
+        d = os.path.join(os.path.dirname(dg.GEM_DIR), "logo")
+        try:
+            sig = pygame.image.load(os.path.join(d, 'podpis_sig.png'))
+            stu = pygame.image.load(os.path.join(d, 'podpis_studio.png'))
+            tm = pygame.image.load(os.path.join(d, 'podpis_time.png'))
+            track = json.load(open(os.path.join(d, 'podpis_pen.json')))['tip']
+            import numpy as np
+        except Exception:
+            import traceback; traceback.print_exc()
+            return self.studio_hold()
+        self.update_size()
+        ow, oh = self.ow, self.oh
+        sw = min(ow, oh * 16 / 9)
+        sigW = sw * 0.56
+        sigH = sigW * 880 / 2400
+        scx, scy = ow / 2, oh * 0.5 + (0.60 - 0.5) * sw * 9 / 16 * 0.0 + oh * 0.10
+        SW, SH = 1200, 440
+        a_img = pygame.transform.smoothscale(sig, (SW, SH))
+        sigA = pygame.surfarray.array_alpha(a_img).T.astype(np.float32) / 255.0
+        tmap = pygame.surfarray.array3d(pygame.transform.scale(tm, (SW, SH))).transpose(1, 0, 2).astype(np.float32)
+        raw = tmap[..., 0] * 256 + tmap[..., 1]
+        tt = np.where(raw >= 1, (raw - 500) / 65000.0, 1e9).astype(np.float32)
+        yy = (np.arange(SH, dtype=np.float32) / SH)[:, None] * np.ones((1, SW), np.float32)
+        xx = np.ones((SH, 1), np.float32) * (np.arange(SW, dtype=np.float32) / SW)[None, :]
+        sm = np.clip((yy - 0.1) / 0.65, 0, 1); sm = sm * sm * (3 - 2 * sm)
+        m1, m2 = np.array([0.62, 0.42, 0.10], np.float32), np.array([1.0, 0.86, 0.45], np.float32)
+        metal = (m2[None, None, :] * (1 - sm[..., None]) + m1[None, None, :] * sm[..., None]) * (0.82 + 0.18 * np.sin(yy * 26 + xx * 5))[..., None]
+        wetc = np.array([1.0, 0.88, 0.55], np.float32)
+        sig_tex = Texture(r, (SW, SH), streaming=True); sig_tex.blend_mode = pygame.BLENDMODE_BLEND
+        sig_tex.update(pygame.Surface((SW, SH), pygame.SRCALPHA))
+        stu_tex = self.bi_tex(stu)
+
+        gx = np.roll(sigA, -2, 1) - np.roll(sigA, 2, 1); gy = np.roll(sigA, -2, 0) - np.roll(sigA, 2, 0)
+        nx_, ny_, nz_ = -gx * 1.4, gy * 1.4, np.full_like(gx, 0.55)
+        nn_ = np.sqrt(nx_ * nx_ + ny_ * ny_ + nz_ * nz_)
+        L1 = np.array([0.45, 0.55, 0.7]); L1 /= np.linalg.norm(L1); L2 = np.array([-0.5, -0.4, 0.75]); L2 /= np.linalg.norm(L2)
+        d1 = np.clip((nx_ * L1[0] + ny_ * L1[1] + nz_ * L1[2]) / nn_, 0, 1); d2 = np.clip((nx_ * L2[0] + ny_ * L2[1] + nz_ * L2[2]) / nn_, 0, 1)
+        metal = metal + (d1 ** 5 * 0.55 + d2 ** 8 * 0.25)[..., None]          # fazowane krawedzie i refleksy folii
+        lo_t, lo_a = tt[::4, ::4], sigA[::4, ::4]
+        LH, LW = lo_t.shape
+        hc_x = (np.arange(SW, dtype=np.float32) / SW)[None, :, None]
+        hc = np.array([1.0, 0.55, 0.12], np.float32)[None, None, :] * (1 - hc_x) + np.array([1.0, 0.85, 0.4], np.float32)[None, None, :] * hc_x
+
+        def sig_frame(u, sweep=-2.0, hu=1.0):
+            dd = u - tt
+            vis = np.clip(dd / 0.006, 0, 1)
+            wet = np.clip(1 - dd / 0.06, 0, 1)[..., None]
+            col = metal * (1 - wet) + wetc * wet
+            a_ink = sigA * vis
+            if sweep > -1.5:                                                   # pochylony blysk po skonczeniu podpisu
+                dsw = xx - sweep + 0.16 * (yy - 0.5)
+                col = col + (np.exp(-dsw * dsw * 420) * 0.9)[..., None] * np.array([1.0, 0.85, 0.5], np.float32)
+            prem = col * a_ink[..., None]
+            A = a_ink
+            if hu > 0:                                                         # swietlna poswiata wokol liter
+                g = (np.clip((u - lo_t) / 0.006, 0, 1) * lo_a * 255).astype(np.uint8)
+                gs = pygame.image.frombuffer(np.stack([g, g, g], -1).tobytes(), (LW, LH), 'RGB')
+                t1 = pygame.transform.smoothscale(pygame.transform.smoothscale(gs, (max(2, LW // 2), max(2, LH // 2))), (LW, LH))
+                t2 = pygame.transform.smoothscale(pygame.transform.smoothscale(gs, (max(2, LW // 6), max(2, LH // 6))), (LW, LH))
+                hl = (pygame.surfarray.array3d(t1)[..., 0].T.astype(np.float32) * 0.55 + pygame.surfarray.array3d(t2)[..., 0].T.astype(np.float32) * 0.45) / 255
+                hh = np.kron(np.clip(hl * 1.6, 0, 1), np.ones((4, 4), np.float32))[:SH, :SW] * hu
+                prem = prem + hc * (hh * 1.5)[..., None] * 0.6
+                A = np.clip(a_ink + hh * 0.9 * 0.6, 0, 1)
+            out = np.empty((SH, SW, 4), np.uint8)
+            out[..., :3] = np.clip(prem / np.maximum(A, 1e-3)[..., None] * 255, 0, 255)
+            out[..., 3] = np.clip(A * 255, 0, 255)
+            sig_tex.update(pygame.image.frombuffer(out.tobytes(), (SW, SH), 'RGBA'))
+
+        ring = pygame.Surface((256, 256), pygame.SRCALPHA); pygame.draw.circle(ring, (255, 217, 138, 255), (128, 128), 124, 3)
+        ring_tex = self.bi_tex(ring)
+        twinkles = [(track[random.randrange(len(track))], random.uniform(0.0, 1.5), random.uniform(0.04, 0.12)) for _ in range(16)]
+
+        mh = int(oh * 0.34)
+        mk_o, mk_b = self.bi_mark(False, mh), self.bi_mark(True, mh)
+        mw = mk_o.get_width()
+        t_mo, t_mb = self.bi_tex(mk_o), self.bi_tex(mk_b)
+        sm_ = pygame.transform.smoothscale(mk_b, (max(2, mw // 12), max(2, mh // 12)))
+        t_bl = self.bi_tex(pygame.transform.smoothscale(sm_, (mw, mh)))
+        sm_ = pygame.transform.smoothscale(mk_o, (max(2, mw // 12), max(2, mh // 12)))
+        t_blo = self.bi_tex(pygame.transform.smoothscale(sm_, (mw, mh)))
+
+        floor_y = oh * 0.64
+        S = oh * 0.17
+        R = S * 0.33
+        wl, wr = ow / 2 - oh * 0.42, ow / 2 + oh * 0.42
+        gems = [dict(kind=k, x=ow / 2 + x * oh, y=-y * S, vx=vx * oh, vy=0.0, rot=rr, spin=sp)
+                for k, x, y, vx, rr, sp in ((0, -0.16, 1.0, 0.13, 0.0, 0.5), (3, 0.13, 3.3, -0.15, 0.3, -0.6), (5, 0.0, 5.8, 0.03, 0.6, 0.4))]
+        grav = oh * 2.6
+        dust = []
+        shots = os.environ.get('DIAMENCIKI_INTRO_SHOTS')
+        shot_at = [1.0, 2.0, 3.2, 5.5, 8.0, 10.5] if shots else []
+        t_prev = time.time(); t0 = t_prev; T = 0.0; skip_t = None; acc = 0.0
+        self.studio_logo_tex()
+        while True:
+            now = time.time(); dt = min(0.05, now - t_prev); t_prev = now
+            T = now - t0
+            for e in pygame.event.get():
+                if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN) and skip_t is None:
+                    skip_t = T
+                elif e.type == pygame.QUIT:
+                    pygame.quit(); sys.exit()
+            end = total if skip_t is None else min(total, skip_t + 0.5)
+            if T >= end:
+                break
+            self.music.play('menu'); self.music.update(dt, False)
+            self.update_size()
+            # fizyka
+            acc += dt
+            while acc >= 1 / 180:
+                acc -= 1 / 180
+                h_ = 1 / 180
+                for g in gems:
+                    g['vy'] += grav * h_; g['x'] += g['vx'] * h_; g['y'] += g['vy'] * h_; g['rot'] += g['spin'] * h_
+                    if g['y'] > floor_y - R:
+                        g['y'] = floor_y - R
+                        g['vy'] = -g['vy'] * 0.42 if abs(g['vy']) > oh * 0.25 else 0.0
+                        g['vx'] *= 0.985; g['spin'] = g['vx'] / (2 * math.pi * R)
+                    if g['x'] < wl + R: g['x'] = wl + R; g['vx'] = abs(g['vx']) * 0.6
+                    if g['x'] > wr - R: g['x'] = wr - R; g['vx'] = -abs(g['vx']) * 0.6
+                for i in range(len(gems)):
+                    for j in range(i + 1, len(gems)):
+                        a, b = gems[i], gems[j]
+                        dx, dy = b['x'] - a['x'], b['y'] - a['y']
+                        dist = math.hypot(dx, dy) or 1e-6
+                        if dist < 2 * R:
+                            nx, ny = dx / dist, dy / dist
+                            pen = (2 * R - dist) / 2
+                            a['x'] -= nx * pen; a['y'] -= ny * pen; b['x'] += nx * pen; b['y'] += ny * pen
+                            vn = (b['vx'] - a['vx']) * nx + (b['vy'] - a['vy']) * ny
+                            if vn < 0:
+                                jn = -(1 + 0.55) * vn / 2
+                                a['vx'] -= jn * nx; a['vy'] -= jn * ny; b['vx'] += jn * nx; b['vy'] += jn * ny
+                                a['spin'] += 0.4 * ny; b['spin'] -= 0.4 * ny
+            # rysowanie
+            r.draw_color = (17, 20, 24, 255)
+            r.clear()
+            self.add(self.t_glow, ow / 2, oh * 0.5, oh * 1.9, (46, 134, 255), 42)
+            def smooth(a_, b_): return max(0.0, min(1.0, (T - a_) / (b_ - a_)))
+            def blit_gem(g, y, al, flip):
+                f = int(round(g['rot'] * dg.FRAMES)) % dg.FRAMES
+                rr, cc = divmod(f, dg.SHEET_COLS)
+                tex = self.gem_tex[g['kind']]
+                tex.alpha = max(0, min(255, int(al)))
+                tex.draw(srcrect=(cc * dg.RES, rr * dg.RES, dg.RES, dg.RES),
+                         dstrect=(int(g['x'] - S / 2), int(y - S / 2), int(S), int(S)), flip_y=flip)
+            gk = 1 - smooth(2.45, 3.0)
+            if gk > 0:
+                for g in gems:
+                    for off in (-5, 0, 5):
+                        yy_ = 2 * floor_y - g['y']
+                        tx_ = self.gem_tex[g['kind']]
+                        tx_.alpha = int(255 * 0.12 * gk)
+                        f = int(round(g['rot'] * dg.FRAMES)) % dg.FRAMES
+                        rr, cc = divmod(f, dg.SHEET_COLS)
+                        tx_.draw(srcrect=(cc * dg.RES, rr * dg.RES, dg.RES, dg.RES),
+                                 dstrect=(int(g['x'] - S / 2 + off), int(yy_ - S / 2), int(S), int(S)), flip_y=True)
+                for g in gems:
+                    blit_gem(g, g['y'], 255 * gk, False)
+            # znak: pomaranczowy -> niebieski, z odbiciem; rozmycie (gleb. ostrosci) przy napisie STUDIO
+            ko = smooth(2.45, 3.15) * (1 - smooth(3.7, 4.6))
+            kb = smooth(3.7, 4.6)
+            dof = smooth(9.45, 11.05)
+            mx, my = int(ow / 2 - mw / 2), int(floor_y - mh)
+            for tex_, blur_, k_ in ((t_mo, t_blo, ko), (t_mb, t_bl, kb)):
+                if k_ <= 0: continue
+                blur_.alpha = int(255 * 0.30 * k_)
+                blur_.draw(dstrect=(mx, int(floor_y), mw, mh), flip_y=True)
+                tex_.alpha = int(255 * k_ * (1 - dof))
+                tex_.draw(dstrect=(mx, my, mw, mh))
+                if dof > 0:
+                    blur_.alpha = int(255 * k_ * dof)
+                    blur_.draw(dstrect=(mx, my, mw, mh))
+            fl = math.sin(math.pi * smooth(3.5, 4.5))
+            if fl > 0:
+                self.add(self.t_glow, ow / 2, floor_y - mh * 0.5, oh * 1.2, (190, 220, 255), 90 * fl)
+            # podpis (pisany piora) + odbicie
+            wu = smooth(4.3, 9.5)
+            if T >= 4.3:
+                tw_ = (T - 9.5) if wu >= 1 else -1.0
+                hu_ = min(1.0, wu * 4) * (1.0 if wu < 1 else 0.28 + 0.07 * math.sin(tw_ * 4) + 0.7 * max(0.0, 1 - tw_ / 1.0))
+                sig_frame(1.1 if wu >= 1 else wu, (-0.2 + max(0.0, tw_) / 1.3 * 1.5) if wu >= 1 else -2.0, hu_)
+                dst = (int(scx - sigW / 2), int(scy - sigH / 2), int(sigW), int(sigH))
+                ry = scy + 0.30 * sigH
+                for off in (-6, 0, 6):
+                    sig_tex.alpha = int(255 * 0.17)
+                    sig_tex.draw(dstrect=(dst[0], int(2 * ry - scy - sigH / 2) + off, dst[2], dst[3]), flip_y=True)
+                sig_tex.alpha = 255
+                sig_tex.draw(dstrect=dst)
+                if 0 < wu < 1:
+                    i_ = min(len(track) - 1, int(wu * (len(track) - 1)))
+                    px_ = scx - sigW / 2 + track[i_][0] * sigW
+                    py_ = scy - sigH / 2 + track[i_][1] * sigH
+                    self.add(self.t_glow, px_, py_, oh * 0.09, (255, 190, 90), 255)
+                    self.add(self.t_star, px_, py_, oh * 0.20, (255, 235, 170), 230 * (0.75 + 0.25 * math.sin(T * 40)), T * 120)
+                    self.add_wide(self.t_glow, px_, py_, sigW * 0.9, sigH * 0.12, (255, 190, 90), 150)
+                    for _ in range(max(1, int(260 * dt))):
+                        dust.append([px_ + random.uniform(-3, 3), py_ + random.uniform(-3, 3), random.uniform(-25, 25), random.uniform(-10, 40), 1.0])
+                if wu >= 1 and not getattr(self, '_bi_burst', False):
+                    self._bi_burst = True
+                    for _ in range(90):
+                        dust.append([scx + random.uniform(-0.45, 0.45) * sigW, scy, random.uniform(-90, 90), random.uniform(-220, -40), 1.2])
+            if T > 9.5:
+                q_ = (T - 9.5) / 1.3
+                if 0 < q_ < 1:                                                   # fontanna iskier jedzie z blyskiem
+                    fx_ = scx - sigW / 2 + (-0.2 + q_ * 1.5) * sigW
+                    for _ in range(max(1, int(500 * dt))):
+                        an = -math.pi / 2 + random.uniform(-0.4, 0.4) * math.pi
+                        sp_ = random.uniform(150, 240) * oh / 900
+                        dust.append([fx_, scy + sigH * 0.1, math.cos(an) * sp_, math.sin(an) * sp_, 1.0])
+                for k_ in range(3):
+                    rk = (T - 9.55 - k_ * 0.18) / 1.0
+                    if 0 < rk < 1:
+                        self.add(ring_tex, scx, scy, 2 * (oh * 0.05 + rk * sw * 0.225), (255, 217, 138), 115 * (1 - rk))
+                for tp_, dl_, sz_ in twinkles:                                   # migotanie gwiazdek na literach
+                    kk = (T - 9.5 - dl_) / 0.62
+                    if 0 < kk < 1:
+                        al_ = (kk / 0.19) if kk < 0.19 else max(0.0, 1 - (kk - 0.19) / 0.81)
+                        self.add(self.t_star, scx - sigW / 2 + tp_[0] * sigW, scy - sigH / 2 + tp_[1] * sigH, sigH * sz_ * 5 * (1.4 - 1.2 * kk), (255, 217, 138), 255 * al_)
+                fk = max(0.0, 1 - (T - 9.5) / 0.7)
+                if fk > 0:
+                    r.draw_blend_mode = pygame.BLENDMODE_ADD
+                    r.draw_color = (int(255 * 0.22 * fk), int(217 * 0.22 * fk), int(138 * 0.22 * fk), 255)
+                    r.fill_rect((0, 0, ow, oh))
+                    r.draw_blend_mode = pygame.BLENDMODE_NONE
+                stu_tex.alpha = int(255 * smooth(9.65, 10.45))
+                stu_tex.draw(dstrect=(int(scx - sigW / 2), int(scy - sigH / 2), int(sigW), int(sigH)))
+            nd = []
+            for q in dust:
+                q[4] -= dt * 1.1
+                if q[4] <= 0: continue
+                q[0] += q[2] * dt; q[1] += q[3] * dt; q[3] += 90 * dt
+                self.add(self.t_glow, q[0], q[1], oh * 0.014, (255, 205, 120), 200 * min(1, q[4]))
+                nd.append(q)
+            dust = nd[-600:]
+            # wygaszanie na koniec
+            fo = max(0.0, (T - (end - 0.6)) / 0.6) if T > end - 0.6 else 0.0
+            if fo > 0:
+                r.draw_blend_mode = pygame.BLENDMODE_BLEND
+                r.draw_color = (14, 10, 26, int(255 * fo))
+                r.fill_rect((0, 0, ow, oh))
+                r.draw_blend_mode = pygame.BLENDMODE_NONE
+            if shot_at and T >= shot_at[0]:
+                pygame.image.save(r.to_surface(), os.path.join(shots, f'intro_{shot_at.pop(0):.1f}.png'))
+            r.present()
+        self._bi_burst = False
+        self.intro_t = time.time()
+
 
     def studio_hold(self, show=6.2, out=1.6):
         """Czolowka po wczytaniu wszystkiego: logo plynnie sie buduje, potem powoli gasnie; menu wylania sie
@@ -4519,6 +4805,18 @@ class Game:
             r.draw_blend_mode = pygame.BLENDMODE_NONE
         if self.screen == 'game':
             self.draw_power_banners()
+        sg = self.__dict__.get('sig_corner')              # podpis studia w prawym dolnym rogu (jak w Bilardzie)
+        if sg is None:
+            try:
+                sg = Texture.from_surface(r, pygame.image.load(os.path.join(os.path.dirname(dg.GEM_DIR), "logo", "podpis_logo.png")))
+                sg.blend_mode = pygame.BLENDMODE_BLEND
+            except Exception:
+                sg = False
+            self.sig_corner = sg
+        if sg and self.screen in ('title', 'options', 'keys'):      # tylko w menu - na HUD gry zaslanialby monety
+            sw_ = max(120, int(self.oh * 0.17)); sh_ = int(sw_ * 292 / 800)
+            sg.alpha = 153
+            sg.draw(dstrect=(int(self.ow - sw_ - 20 * self.u), int(self.oh - sh_ - 14 * self.u), sw_, sh_))
         it = self.__dict__.get('intro_t')
         if it is not None:                               # po czolowce: menu powoli wylania sie z ciemnosci
             k = (time.time() - it) / 2.0
@@ -4691,7 +4989,6 @@ class Game:
         self.player_chip()
         # stopka
         fa = 255 * ease((st - 1.5) / 1.0)
-        self.text(f"©  2026  {STUDIO}", self.ow / 2, self.oh - 58 * u, 26 * u, GOLD, alpha=fa)
         self.text(tr("Enter – nowa gra   ·   F – pełny ekran   ·   M – muzyka   ·   Esc – wyjście"),
                   self.ow / 2, self.oh - 22 * u, 22 * u, (160, 160, 210), alpha=fa, maxw=self.ow - 40 * u)
 
@@ -6924,30 +7221,25 @@ class Game:
         p.alpha = 255 * min(1, e * 2)
         p.begin()
         self.card(p.w, p.h)
-        tx = self.studio_logo_tex()
-        if tx:                                           # znak studia i napis
-            self.add(self.t_glow, p.w / 2, 140 * u, 340 * u, (255, 120, 40), 50 + 25 * self.pulse)
-            self.draw_mark(tx, p.w / 2, 140 * u, 220 * u / tx['h'], 10.0, 255)
-            wd = tx['word']
-            wk = 560 * u / wd.width
-            wd.alpha = 255
-            wd.draw(dstrect=(int(p.w / 2 - wd.width * wk / 2), int(268 * u), int(wd.width * wk), int(wd.height * wk)))
-        y, d = 430 * u, VERSION_DATE
-        rows = [(tr("Gra"), "Diamenciki 3D"),
-                (tr("Wersja"), VERSION),
-                (tr("Data wydania"), f"{d[2]:02d}.{d[1]:02d}.{d[0]}"),
-                (tr("Autor"), AUTHOR),
-                (tr("Studio"), STUDIO)]
-        rh = 46 * u
-        for i, (lab, val) in enumerate(rows):
-            yy = y + i * rh
-            k = self.stag(i, 0.4, 0.06)
-            if i % 2 == 0:
-                self.rounded(p.w - 200 * u, rh - 6 * u, (255, 255, 255, 14), radius=16 * u).draw(
-                    dstrect=(int(100 * u), int(yy - (rh - 6 * u) / 2), int(p.w - 200 * u), int(rh - 6 * u)))
-            self.text(lab, 130 * u - (1 - k) * 300 * u, yy, 26 * u, (190, 185, 225), anchor='left', alpha=255 * k)
-            self.text(val, p.w - 130 * u + (1 - k) * 300 * u, yy, 28 * u, GOLD, anchor='right', depth=2, alpha=255 * k)
-        self.text(f"© 2026 {STUDIO}", p.w / 2, p.h - 118 * u, 22 * u, (160, 150, 200))
+        ab = self.__dict__.get('about_logo')              # nowy znak BLUEROOT + podpis (jak w intro)
+        mh_ = int(220 * u)
+        if ab is None or abs(ab[2] - mh_) > 3:
+            try:
+                dd_ = os.path.join(os.path.dirname(dg.GEM_DIR), "logo")
+                ab = (self.bi_tex(self.bi_mark(True, mh_)), self.bi_tex(pygame.image.load(os.path.join(dd_, 'podpis_logo.png'))), mh_)
+            except Exception:
+                ab = False
+            self.about_logo = ab
+        if ab:
+            self.add(self.t_glow, p.w / 2, 140 * u, 340 * u, (46, 134, 255), 50 + 25 * self.pulse)
+            mt_, sgt_, _ = ab
+            mt_.alpha = 255
+            mt_.draw(dstrect=(int(p.w / 2 - mt_.width / 2), int(140 * u - mt_.height / 2), mt_.width, mt_.height))
+            sw2 = 560 * u; sh2 = sw2 * 292 / 800
+            sgt_.alpha = 255
+            sgt_.draw(dstrect=(int(p.w / 2 - sw2 / 2), int(212 * u), int(sw2), int(sh2)))
+        k = self.stag(0, 0.4, 0.06)
+        self.text(f"{tr('Wersja')} {VERSION}", p.w / 2, 520 * u, 34 * u, GOLD, depth=2, alpha=255 * k)
         self.button(tr("Wróć"), p.w / 2 - 150 * u, p.h - 92 * u, 300 * u, 66 * u, self.go_back, primary=True)
         p.end()
         p.show()
@@ -10490,7 +10782,6 @@ class Game:
         by = p.h - 200 * u
         self.button(tr("Podpowiedź"), 45 * u, by, w - 90 * u, bh, self.hint_button, px=28 * u, bid=('hud', 'hint'))
         self.text(tr("H - podpowiedź  ·  Esc - pauza"), cx, by + bh + 34 * u, 19 * u, (160, 160, 215))
-        self.text(f"© 2026 {STUDIO}", cx, p.h - 36 * u, 19 * u, (150, 140, 200))
         p.end()
         p.show()
 
