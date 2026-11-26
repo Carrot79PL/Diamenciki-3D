@@ -67,7 +67,7 @@ except ImportError:
 # ---------------------------------------------------------------- stale ----
 AUTHOR = "Tomasz Marchewka"
 STUDIO = "Orange Carrot Studio"
-VERSION = "1.3"
+VERSION = "1.4"
 VERSION_DATE = (2026, 11, 23)
 N = 8                       # plansza N x N (mutacja: 10 x 10)
 HN, HC = N / 2, N / 2 - 0.5  # pol planszy i srodek pierwszego pola od srodka planszy
