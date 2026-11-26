@@ -1,7 +1,7 @@
 #!/bin/bash
 # Buduje aplikacje "Diamenciki 3D.app" dla macOS i pakuje ja do ZIP-a.
-# Wymaga: python3 z pakietami pygame-ce, numpy, pyinstaller, pillow
-#   python3 -m pip install pygame-ce numpy pyinstaller pillow
+# Wymaga: python3 z pakietami pygame-ce, numpy, pyinstaller, pillow, av (PyAV - film intro)
+#   python3 -m pip install pygame-ce numpy pyinstaller pillow av
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
@@ -11,7 +11,7 @@ APP="Diamenciki 3D"
 WORK="${TMPDIR:-/tmp}/diamenciki-build"
 rm -rf "$WORK"
 mkdir -p "$WORK/assets"
-cp -R "$ROOT/assets/gems" "$ROOT/assets/bg" "$ROOT/assets/voice" "$ROOT/assets/logo" "$WORK/assets/"
+cp -R "$ROOT/assets/gems" "$ROOT/assets/bg" "$ROOT/assets/voice" "$ROOT/assets/logo" "$ROOT/assets/intro" "$WORK/assets/"
 
 # ikona: brylant w zlotej ramie (packaging/make_icon_diamenciki.py)
 python3 "$ROOT/packaging/make_icon_diamenciki.py" "$ROOT" "$WORK/icon.png"
@@ -20,6 +20,7 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
     --name "$APP" \
     --icon "$WORK/icon.png" \
     --osx-bundle-identifier pl.marchewka.diamenciki \
+    --hidden-import av --collect-all av \
     --add-data "$WORK/assets:assets" \
     --distpath "$WORK/dist" --workpath "$WORK/build" --specpath "$WORK" \
     "$ROOT/diamenciki.py"

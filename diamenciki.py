@@ -728,11 +728,6 @@ class Game:
     def __init__(self):
         pygame.init()
         self.settings = load_settings()
-        lg.set_lang(self.settings['lang'])
-        self.sfx = Sfx()
-        self.music = Music(self.sfx)
-        self.voice = Voice(self.sfx, self.settings['voice_lang'])
-        self.apply_audio()
         dw, dh = 1440, 900
         try:
             dw, dh = pygame.display.get_desktop_sizes()[0]
@@ -740,8 +735,25 @@ class Game:
             pass
         self.win = Window("Diamenciki 3D", (int(dw * 0.8), int(dh * 0.8)), allow_high_dpi=True, resizable=True)
         self.r = Renderer(self.win, vsync=True)
+        self.r.draw_color = (0, 0, 0, 255)
+        self.r.clear(); self.r.present()                 # okno od razu czarne
         if self.settings['fullscreen']:
             self.win.set_fullscreen(desktop=True)       # natywna rozdzielczosc monitora
+        # Intro studia (film) idzie PIERWSZE - przed ladowaniem czegokolwiek z gry
+        self.old_intro = bool(os.environ.get('DIAMENCIKI_OLDINTRO') or os.environ.get('DIAMENCIKI_INTRO_SHOTS'))
+        if not self.old_intro and not os.environ.get('DIAMENCIKI_NOINTRO'):
+            try:
+                import diamenciki_intro
+                diamenciki_intro.play(self.r, self.win)
+            except SystemExit:
+                raise
+            except Exception:
+                import traceback; traceback.print_exc()
+        lg.set_lang(self.settings['lang'])
+        self.sfx = Sfx()
+        self.music = Music(self.sfx)
+        self.voice = Voice(self.sfx, self.settings['voice_lang'])
+        self.apply_audio()
         self.fonts, self.tcache, self.rcache, self.bg_cache = {}, {}, {}, {}
         self.panels = {}
         self.view_rect = None
@@ -760,7 +772,8 @@ class Game:
         self.gem_tex = {k: Texture.from_surface(self.r, s) for k, s in gems.items()}
         self.hero_tex = Texture.from_surface(self.r, hero)
         self.boss_tex(0)                                 # krysztaly bossow - wczytane od razu, bez przycinki w grze
-        self.blueroot_intro()
+        if self.old_intro:
+            self.blueroot_intro()
         self.clock = pygame.time.Clock()
         self.scores = load_scores()
         self.progress = load_progress()
